@@ -1,5 +1,13 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:recommended", "docker:pinDigests"],
-  "timezone": "Europe/Stockholm"
+  "timezone": "Europe/Stockholm",
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "ARG <NAME>_VERSION pins in Dockerfiles, after a `# renovate:` comment",
+      "managerFilePatterns": ["/(^|/)Dockerfile$/"],
+      "matchStrings": ["# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\nARG \\w+_VERSION=(?<currentValue>\\S+)"]
+    }
+  ]
 }

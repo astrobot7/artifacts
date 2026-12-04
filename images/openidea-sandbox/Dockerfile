@@ -4,15 +4,35 @@
 # listens on 2222 unprivileged, so the pod needs no root and no capabilities, and the root
 # filesystem can be read-only. sshd_config and authorized_keys are mounted at /etc/openidea/.
 # The ed25519 host key is created on first start in ~/.ssh-host (keep $HOME on a volume).
+# Cloud tools (gcloud + GKE auth plugin, kubectl, argocd) keep their config and logins in $HOME.
 # PLATFORMS=linux/amd64,linux/arm64
 FROM debian:trixie-slim@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2
-ARG VERSION=1
+ARG VERSION=2
+ARG TARGETARCH
+# renovate: datasource=github-releases depName=kubernetes/kubernetes
+ARG KUBECTL_VERSION=v1.37.3
+# renovate: datasource=github-releases depName=argoproj/argo-cd
+ARG ARGOCD_VERSION=v3.6.4
 RUN set -eu; \
     apt-get update; \
     apt-get install -y --no-install-recommends \
       openssh-server openssh-sftp-server ca-certificates curl git gzip findutils procps less \
-      vim-tiny unzip xz-utils make build-essential; \
+      vim-tiny unzip xz-utils make build-essential tmux gnupg; \
+    curl -fsSL https://packages.cloud.google.com/apt/doc/apt-key.gpg | gpg --dearmor -o /usr/share/keyrings/cloud.google.gpg; \
+    echo "deb [signed-by=/usr/share/keyrings/cloud.google.gpg] https://packages.cloud.google.com/apt cloud-sdk main" \
+      > /etc/apt/sources.list.d/google-cloud-sdk.list; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends google-cloud-cli google-cloud-cli-gke-gcloud-auth-plugin; \
     rm -rf /var/lib/apt/lists/* /etc/ssh/ssh_host_*; \
+    cd /tmp; \
+    curl -fsSLO "https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/${TARGETARCH}/kubectl"; \
+    echo "$(curl -fsSL "https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/${TARGETARCH}/kubectl.sha256")  kubectl" | sha256sum -c -; \
+    curl -fsSLO "https://github.com/argoproj/argo-cd/releases/download/${ARGOCD_VERSION}/argocd-linux-${TARGETARCH}"; \
+    curl -fsSL "https://github.com/argoproj/argo-cd/releases/download/${ARGOCD_VERSION}/cli_checksums.txt" \
+      | grep " argocd-linux-${TARGETARCH}\$" | sha256sum -c -; \
+    install -m 755 kubectl /usr/local/bin/kubectl; \
+    install -m 755 "argocd-linux-${TARGETARCH}" /usr/local/bin/argocd; \
+    rm -f kubectl "argocd-linux-${TARGETARCH}"; \
     groupadd -g 1000 dev; \
     useradd -u 1000 -g 1000 -m -d /home/dev -s /bin/bash dev; \
     mkdir -p /run/sshd /etc/openidea
