@@ -8,7 +8,7 @@
 # Editor: Neovim plus what LSP installers (Mason) and pickers need: node/npm, Go, ripgrep, fd;
 # zsh and fzf for a dotfiles shell. code-server: VS Code in the browser, run as its own container
 # from this image so its terminal has the same tools.
-# PLATFORMS=linux/amd64,linux/arm64
+# PLATFORMS=linux/amd64
 FROM debian:trixie-slim@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2
 ARG VERSION=2
 ARG TARGETARCH
