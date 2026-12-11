@@ -26,8 +26,9 @@ ARG NVIM_VERSION=v0.12.5
 ARG CODE_SERVER_VERSION=v4.146.0
 # renovate: datasource=github-tags depName=swiftlang/swift
 ARG SWIFT_VERSION=swift-6.4.3-RELEASE
-# swift.org has no Debian 13 build for every release; the Debian 12 one runs on trixie.
-ARG SWIFT_PLATFORM=debian12
+ARG SWIFT_PLATFORM=debian13
+# Swift 6.x release signing key (as in github.com/swiftlang/swift-docker), from keyserver.ubuntu.com.
+ARG SWIFT_SIGNING_KEY=52BB7E3DE28A71BE22EC05FFEF80A866B47A981F
 # renovate: datasource=github-releases depName=xtool-org/xtool
 ARG XTOOL_VERSION=1.24.0
 ENV LANG=C.UTF-8
@@ -70,7 +71,7 @@ RUN set -eu; \
     groupadd -g 1000 dev; \
     useradd -u 1000 -g 1000 -m -d /home/dev -s /bin/bash dev; \
     mkdir -p /run/sshd /etc/openidea
-# iOS toolchain: Swift (signature checked with swift.org's keys) and xtool (GitHub's asset digest).
+# iOS toolchain: Swift (signature checked against the release key) and xtool (GitHub's asset digest).
 RUN set -eu; \
     apt-get update; \
     apt-get install -y --no-install-recommends \
@@ -86,10 +87,11 @@ RUN set -eu; \
     curl -fsSL -o swift.tar.gz "${base}.tar.gz"; \
     curl -fsSL -o swift.tar.gz.sig "${base}.tar.gz.sig"; \
     export GNUPGHOME="$(mktemp -d)"; \
-    curl -fsSL https://swift.org/keys/all-keys.asc | gpg --batch --quiet --import -; \
+    gpg --batch --quiet --keyserver keyserver.ubuntu.com --recv-keys "${SWIFT_SIGNING_KEY}"; \
     gpg --batch --verify swift.tar.gz.sig swift.tar.gz; \
     mkdir -p /opt/swift; \
     tar -xzf swift.tar.gz -C /opt/swift --strip-components=1; \
+    chmod -R o+rX /opt/swift; \
     rm -rf "$GNUPGHOME" swift.tar.gz swift.tar.gz.sig; \
     for f in /opt/swift/usr/bin/*; do ln -s "$f" /usr/local/bin/; done; \
     case "$TARGETARCH" in amd64) xarch=x86_64 ;; arm64) xarch=aarch64 ;; esac; \
