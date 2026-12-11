@@ -21,7 +21,7 @@ ARG KUBECTL_VERSION=v1.37.3
 # renovate: datasource=github-releases depName=argoproj/argo-cd
 ARG ARGOCD_VERSION=v3.6.4
 # renovate: datasource=github-releases depName=neovim/neovim
-ARG NVIM_VERSION=v0.12.5
+ARG NVIM_VERSION=v0.13.0
 # renovate: datasource=github-releases depName=coder/code-server
 ARG CODE_SERVER_VERSION=v4.146.0
 # renovate: datasource=github-tags depName=swiftlang/swift
