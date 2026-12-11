@@ -8,9 +8,13 @@
 # Editor: Neovim plus what LSP installers (Mason) and pickers need: node/npm, Go, ripgrep, fd;
 # zsh and fzf for a dotfiles shell. code-server: VS Code in the browser, run as its own container
 # from this image so its terminal has the same tools.
+# iOS: the Swift toolchain (swift.org, in /opt/swift) and xtool (github.com/xtool-org/xtool), which
+# builds, signs and installs iOS apps from SwiftPM packages. `xtool setup` (Apple login, and the
+# iOS SDK made from an Xcode.xip) writes only to $HOME: ~/.swiftpm/swift-sdks and ~/.cache/xtool.
+# xtool ships as an AppImage; it is unpacked here because the pod has no FUSE.
 # PLATFORMS=linux/amd64
 FROM debian:trixie-slim@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2
-ARG VERSION=2
+ARG VERSION=3
 ARG TARGETARCH
 # renovate: datasource=github-releases depName=kubernetes/kubernetes
 ARG KUBECTL_VERSION=v1.37.3
@@ -20,6 +24,13 @@ ARG ARGOCD_VERSION=v3.6.4
 ARG NVIM_VERSION=v0.12.5
 # renovate: datasource=github-releases depName=coder/code-server
 ARG CODE_SERVER_VERSION=v4.146.0
+# renovate: datasource=github-tags depName=swiftlang/swift
+ARG SWIFT_VERSION=swift-6.4.3-RELEASE
+ARG SWIFT_PLATFORM=debian13
+# Swift 6.x release signing key (as in github.com/swiftlang/swift-docker), from keyserver.ubuntu.com.
+ARG SWIFT_SIGNING_KEY=52BB7E3DE28A71BE22EC05FFEF80A866B47A981F
+# renovate: datasource=github-releases depName=xtool-org/xtool
+ARG XTOOL_VERSION=1.24.0
 ENV LANG=C.UTF-8
 RUN set -eu; \
     apt-get update; \
@@ -60,6 +71,43 @@ RUN set -eu; \
     groupadd -g 1000 dev; \
     useradd -u 1000 -g 1000 -m -d /home/dev -s /bin/bash dev; \
     mkdir -p /run/sshd /etc/openidea
+# iOS toolchain: Swift (signature checked against the release key) and xtool (GitHub's asset digest).
+RUN set -eu; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends \
+      binutils-gold gcc libc6-dev libcurl4-openssl-dev libedit-dev libicu-dev libncurses-dev \
+      libpython3-dev libsqlite3-dev libstdc++-14-dev libxml2-dev pkg-config tzdata uuid-dev \
+      zlib1g-dev; \
+    rm -rf /var/lib/apt/lists/*; \
+    cd /tmp; \
+    branch=$(printf '%s' "${SWIFT_VERSION}" | tr '[:upper:]' '[:lower:]'); \
+    plat=$(printf '%s' "${SWIFT_PLATFORM}" | tr -d .); \
+    case "$TARGETARCH" in amd64) sarch="" ;; arm64) sarch="-aarch64" ;; esac; \
+    base="https://download.swift.org/${branch}/${plat}${sarch}/${SWIFT_VERSION}/${SWIFT_VERSION}-${SWIFT_PLATFORM}${sarch}"; \
+    curl -fsSL -o swift.tar.gz "${base}.tar.gz"; \
+    curl -fsSL -o swift.tar.gz.sig "${base}.tar.gz.sig"; \
+    export GNUPGHOME="$(mktemp -d)"; \
+    gpg --batch --quiet --keyserver keyserver.ubuntu.com --recv-keys "${SWIFT_SIGNING_KEY}"; \
+    gpg --batch --verify swift.tar.gz.sig swift.tar.gz; \
+    mkdir -p /opt/swift; \
+    tar -xzf swift.tar.gz -C /opt/swift --strip-components=1; \
+    chmod -R o+rX /opt/swift; \
+    rm -rf "$GNUPGHOME" swift.tar.gz swift.tar.gz.sig; \
+    for f in /opt/swift/usr/bin/*; do ln -s "$f" /usr/local/bin/; done; \
+    case "$TARGETARCH" in amd64) xarch=x86_64 ;; arm64) xarch=aarch64 ;; esac; \
+    xt="xtool-${xarch}.AppImage"; \
+    curl -fsSLO "https://github.com/xtool-org/xtool/releases/download/${XTOOL_VERSION}/${xt}"; \
+    curl -fsSL "https://api.github.com/repos/xtool-org/xtool/releases/tags/${XTOOL_VERSION}" \
+      | jq -r --arg n "$xt" '.assets[] | select(.name == $n) | "\(.digest | ltrimstr("sha256:"))  \(.name)"' \
+      | sha256sum -c -; \
+    chmod +x "$xt"; \
+    "./$xt" --appimage-extract >/dev/null; \
+    mv squashfs-root /opt/xtool; \
+    rm -f "$xt"; \
+    printf '#!/bin/sh\nexec /opt/xtool/AppRun "$@"\n' > /usr/local/bin/xtool; \
+    chmod 755 /usr/local/bin/xtool; \
+    swift --version; \
+    xtool --help >/dev/null
 COPY --chmod=755 entrypoint.sh /usr/local/bin/entrypoint.sh
 USER 1000:1000
 WORKDIR /home/dev
