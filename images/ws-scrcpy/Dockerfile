@@ -14,6 +14,11 @@ RUN set -eu; \
     git init -q .; \
     git fetch -q --depth 1 https://github.com/NetrisTV/ws-scrcpy.git "$VERSION"; \
     git checkout -q FETCH_HEAD; \
+    # Default stream for the WebCodecs player: upstream's is 0.5 Mbit/s, 24 fps, fit in 480x480, which is blurry
+    # on a desktop. Fit in 1440x1440 at up to 6 Mbit/s and 30 fps instead ("Configure stream" still overrides).
+    f=src/app/player/WebCodecsPlayer.ts; \
+    grep -q 'bitrate: 524288,' "$f"; grep -q 'bounds: new Size(480, 480),' "$f"; grep -q 'maxFps: 24,' "$f"; \
+    sed -i 's/bitrate: 524288,/bitrate: 6291456,/; s/bounds: new Size(480, 480),/bounds: new Size(1440, 1440),/; s/maxFps: 24,/maxFps: 30,/' "$f"; \
     # appium is optional and only drives iOS devices
     npm ci --omit=optional; \
     npm run dist; \
