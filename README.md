@@ -10,6 +10,7 @@ Container images for aswinkm.dev, published (public, arm64) to GHCR as `ghcr.io/
 | [`netbox`](images/netbox/Dockerfile) | this repo | NetBox (netbox-docker) with the netbox-topology-views plugin |
 | [`openidea-sandbox`](images/openidea-sandbox/Dockerfile) | this repo | Debian userland with a non-root sshd on 2222: sandboxed SSH host for OpenIDEA remote development, with Swift and xtool for iOS builds, amd64 |
 | [`localsend`](images/localsend/Dockerfile) | this repo | LocalSend receiver (community CLI, auto-accepts into `--dir`), amd64 + arm64 |
+| [`ws-scrcpy`](images/ws-scrcpy/Dockerfile) | this repo | ws-scrcpy: the Android emulator's screen in the browser over adb (H.264), amd64 |
 | [`finmax-engine`](images/finmax-engine/source.env) | astrobot7/finmax (private) | FinMax recommendation engine |
 | [`downloads-handler`](images/downloads-handler/source.env) | astrobot7/homelab (private) | Media downloads file browser |
 
