@@ -12,9 +12,11 @@
 # builds, signs and installs iOS apps from SwiftPM packages. `xtool setup` (Apple login, and the
 # iOS SDK made from an Xcode.xip) writes only to $HOME: ~/.swiftpm/swift-sdks and ~/.cache/xtool.
 # xtool ships as an AppImage; it is unpacked here because the pod has no FUSE.
+# Rex (superlogical.com/rex) from its apt repo, for `rex -S ssh://dev@dev.aswinkm.dev:32224`: Rex
+# starts a personal server over SSH on demand, so the pod needs no systemd.
 # PLATFORMS=linux/amd64
 FROM debian:trixie-slim@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2
-ARG VERSION=3
+ARG VERSION=4
 ARG TARGETARCH
 # renovate: datasource=github-releases depName=kubernetes/kubernetes
 ARG KUBECTL_VERSION=v1.37.3
@@ -43,6 +45,14 @@ RUN set -eu; \
       > /etc/apt/sources.list.d/google-cloud-sdk.list; \
     apt-get update; \
     apt-get install -y --no-install-recommends google-cloud-cli google-cloud-cli-gke-gcloud-auth-plugin; \
+    curl -fsSL -o /usr/share/keyrings/rex-archive-keyring.gpg https://pkgs.superlogical.com/rex/keys/rex-archive-keyring.gpg; \
+    echo "deb [signed-by=/usr/share/keyrings/rex-archive-keyring.gpg] https://pkgs.superlogical.com/rex/apt stable main" \
+      > /etc/apt/sources.list.d/rex.list; \
+    printf 'Package: rex\nPin: origin pkgs.superlogical.com\nPin-Priority: 1001\n' > /etc/apt/preferences.d/rex; \
+    apt-get update; \
+    apt-cache madison rex | grep -q pkgs.superlogical.com; \
+    apt-get install -y --no-install-recommends rex; \
+    rex version; \
     rm -rf /var/lib/apt/lists/* /etc/ssh/ssh_host_*; \
     cd /tmp; \
     curl -fsSLO "https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/${TARGETARCH}/kubectl"; \
