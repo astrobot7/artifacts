@@ -103,11 +103,12 @@ RUN set -eu; \
     chmod +x "$xt"; \
     "./$xt" --appimage-extract >/dev/null; \
     mv squashfs-root /opt/xtool; \
+    chmod -R a+rX /opt/xtool; \
     rm -f "$xt"; \
     printf '#!/bin/sh\nexec /opt/xtool/AppRun "$@"\n' > /usr/local/bin/xtool; \
     chmod 755 /usr/local/bin/xtool; \
     swift --version; \
-    xtool --help >/dev/null
+    setpriv --reuid=1000 --regid=1000 --clear-groups xtool --help >/dev/null  # as the pod user: --appimage-extract leaves the tree 0700 root
 COPY --chmod=755 entrypoint.sh /usr/local/bin/entrypoint.sh
 USER 1000:1000
 WORKDIR /home/dev
