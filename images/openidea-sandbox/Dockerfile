@@ -15,7 +15,7 @@
 # Rex (superlogical.com/rex) from its apt repo, for `rex -S ssh://dev@dev.aswinkm.dev:32224`: Rex
 # starts a personal server over SSH on demand, so the pod needs no systemd.
 # PLATFORMS=linux/amd64
-FROM debian:trixie-slim@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2
+FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979
 ARG VERSION=4
 ARG TARGETARCH
 # renovate: datasource=github-releases depName=kubernetes/kubernetes
