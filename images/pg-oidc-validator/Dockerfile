@@ -3,7 +3,7 @@
 # Layout: lib/ = the validator, system/ = shared libraries it needs that the base image
 # lacks (libcurl and friends), loaded via `ld_library_path: [system]`. No compiling:
 # Percona's Debian trixie package is installed and its files are copied out.
-ARG BASE=ghcr.io/cloudnative-pg/postgresql:18-minimal-trixie@sha256:ec2ed3404e89fff99643901b58a2a34c46a46345fe69a3d96500b82f995c327b
+ARG BASE=ghcr.io/cloudnative-pg/postgresql:19-minimal-trixie@sha256:fadec19fa20bff42f0bdeeb340b990b1f82fcd15510b8dcc942f9f362a893206
 
 FROM $BASE AS builder
 ARG TARGETARCH
