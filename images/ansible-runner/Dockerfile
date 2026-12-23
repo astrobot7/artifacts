@@ -3,7 +3,7 @@
 # playbooks baked in: run-upgrade fetches the repo from Flux's source-controller at start.
 # amd64 too, so the Jobs can run on hermes as well as pandora and nfs.
 # PLATFORMS=linux/amd64,linux/arm64
-ARG BASE=python:3.13-slim-trixie@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+ARG BASE=python:3.13-slim-trixie@sha256:8ecf205d1da0963036b80808e1d91b2a92c6eb305ecf9e663b5b4934e33d0f1f
 FROM $BASE
 # ansible-core version (also the image tag)
 ARG VERSION=2.22.0
